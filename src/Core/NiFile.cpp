@@ -46,6 +46,7 @@
 #include <cctype>
 #include <cstdint>
 #include <cstdio>
+#include <cstring>
 #include <fstream>
 #include <functional>
 #include <ios>
@@ -55,19 +56,36 @@
 #include <unordered_map>
 #include <vector>
 
-template<typename T>
-void addStreamValue(std::vector<std::unique_ptr<DataStreamData>>& streams, const typename T::value_type& value) {
-    for (auto& stream : streams) {
-        if (auto typed_stream = dynamic_cast<T*>(stream.get())) {
-            typed_stream->values.push_back(value);
-            return;
-        }
+static size_t getComponentFormatSize(ComponentFormat format) {
+    uint32_t val = static_cast<uint32_t>(format);
+    uint32_t count = (val >> 16) & 0xFF;
+    uint32_t elemSize = (val >> 8) & 0xFF;
+    if (count > 0 && elemSize > 0) {
+        return static_cast<size_t>(count) * elemSize;
     }
-
-    auto new_stream = std::make_unique<T>();
-    new_stream->values.push_back(value);
-    streams.push_back(std::move(new_stream));
+    switch (format) {
+        case ComponentFormat::F_FLOAT32_3: return 12;
+        case ComponentFormat::F_FLOAT32_2: return 8;
+        case ComponentFormat::F_FLOAT32_1: return 4;
+        case ComponentFormat::F_FLOAT32_4: return 16;
+        case ComponentFormat::F_UINT16_1:
+        case ComponentFormat::F_INT16_1:
+        case ComponentFormat::F_NORMINT16_1:
+        case ComponentFormat::F_NORMUINT16_1:
+        case ComponentFormat::F_FLOAT16_1: return 2;
+        case ComponentFormat::F_UINT32_1:
+        case ComponentFormat::F_INT32_1:
+        case ComponentFormat::F_FLOAT16_2: return 4;
+        case ComponentFormat::F_NORMUINT8_4_BGRA:
+        case ComponentFormat::F_NORMUINT8_4:
+        case ComponentFormat::F_NORMINT8_4:
+        case ComponentFormat::F_UINT8_4:
+        case ComponentFormat::F_INT8_4: return 4;
+        default: return 0;
+    }
 }
+
+
 
 std::string getReadableText(const std::string& input) {
     std::string result;
@@ -123,7 +141,8 @@ void NiFile::parseBlocks() {
         if (it != factories.end()) {
             try {
                 blocks.push_back(it->second(reader, header));
-            } catch (const std::exception& e) {
+            }
+            catch (const std::exception& e) {
                 printf("FATAL: Block %u (%s) threw: %s (startPos=%zu, curPos=%zu, expSize=%u)\n",
                        i, blockType.c_str(), e.what(), startPos, reader.tell(), expectedSize);
                 throw;
@@ -155,59 +174,140 @@ void NiFile::parseDataStreams() {
                 if (dataStream == nullptr) continue;
                 if (!dataStream->semanticData.empty()) continue;
 
+                size_t numComps = dataStream->componentFormats.size();
+                std::vector<size_t> compOffsets(numComps, 0);
+                std::vector<size_t> compSizes(numComps, 0);
+                size_t vertexStride = 0;
+                for (size_t i = 0; i < numComps; ++i) {
+                    compOffsets[i] = vertexStride;
+                    compSizes[i] = getComponentFormatSize(dataStream->componentFormats[i]);
+                    vertexStride += compSizes[i];
+                }
+
                 for (size_t c = 0; c < dataStreamRef.componentSemantics.size(); ++c) {
                     const auto& semantic = dataStreamRef.componentSemantics[c];
-                    Reader r(dataStream->data);
+
+                    size_t cOffset = (c < compOffsets.size()) ? compOffsets[c] : 0;
+                    size_t cSize = (c < compSizes.size()) ? compSizes[c] : 0;
+                    ComponentFormat cFormat = (c < dataStream->componentFormats.size())
+                        ? dataStream->componentFormats[c]
+                        : ComponentFormat::F_UNKNOWN;
+
+                    size_t stride = (vertexStride > 0) ? vertexStride : cSize;
+                    if (stride == 0) continue;
+
+                    size_t numElements = dataStream->numBytes / stride;
+                    if (numElements == 0) continue;
+
+                    const uint8_t* rawData = dataStream->data.data();
+                    size_t dataSize = dataStream->data.size();
 
                     if (semantic.name == "POSITION" || semantic.name == "POSITION_BP") {
-                        while (r.tell() + sizeof(Vector3) <= dataStream->numBytes) {
-                            addStreamValue<DataStreamPosition>(dataStream->semanticData, r.read<Vector3>());
-                        }
-                    }
-                    else if (semantic.name == "MORPH_POSITION" && semantic.index == 0) {
-                        while (r.tell() + sizeof(Vector3) <= dataStream->numBytes) {
-                            addStreamValue<DataStreamMorphPosition>(dataStream->semanticData, r.read<Vector3>());
-                        }
-                    }
-                    else if (semantic.name == "NORMAL" || semantic.name == "NORMAL_BP") {
-                        while (r.tell() + sizeof(Vector3) <= dataStream->numBytes) {
-                            addStreamValue<DataStreamNormal>(dataStream->semanticData, r.read<Vector3>());
-                        }
-                    }
-                    else if (semantic.name == "TEXCOORD") {
-                        while (r.tell() + sizeof(TexCoord) <= dataStream->numBytes) {
-                            addStreamValue<DataStreamTexCoord>(dataStream->semanticData, r.read<TexCoord>());
-                        }
-                    }
-                    else if (semantic.name == "COLOR") {
-                        bool isBgra = false;
-                        if (c < dataStream->componentFormats.size()) {
-                            isBgra = (dataStream->componentFormats[c] == ComponentFormat::F_NORMUINT8_4_BGRA);
-                        } else if (!dataStream->componentFormats.empty()) {
-                            isBgra = (dataStream->componentFormats[0] == ComponentFormat::F_NORMUINT8_4_BGRA);
-                        }
-
-                        while (r.tell() + sizeof(ByteColor4) <= dataStream->numBytes) {
-                            if (isBgra) {
-                                uint8_t b = r.read<uint8_t>();
-                                uint8_t g = r.read<uint8_t>();
-                                uint8_t red = r.read<uint8_t>();
-                                uint8_t a = r.read<uint8_t>();
-                                addStreamValue<DataStreamColor>(dataStream->semanticData, ByteColor4(red, g, b, a));
-                            } else {
-                                addStreamValue<DataStreamColor>(dataStream->semanticData, r.read<ByteColor4>());
+                        auto streamObj = std::make_unique<DataStreamPosition>();
+                        streamObj->index = semantic.index;
+                        streamObj->values.reserve(numElements);
+                        for (size_t v = 0; v < numElements; ++v) {
+                            size_t off = v * stride + cOffset;
+                            if (off + sizeof(Vector3) <= dataSize) {
+                                Vector3 pos;
+                                std::memcpy(&pos, rawData + off, sizeof(Vector3));
+                                streamObj->values.push_back(pos);
                             }
                         }
+                        dataStream->semanticData.push_back(std::move(streamObj));
+                    }
+                    else if (semantic.name == "MORPH_POSITION" && semantic.index == 0) {
+                        auto streamObj = std::make_unique<DataStreamMorphPosition>();
+                        streamObj->index = semantic.index;
+                        streamObj->values.reserve(numElements);
+                        for (size_t v = 0; v < numElements; ++v) {
+                            size_t off = v * stride + cOffset;
+                            if (off + sizeof(Vector3) <= dataSize) {
+                                Vector3 pos;
+                                std::memcpy(&pos, rawData + off, sizeof(Vector3));
+                                streamObj->values.push_back(pos);
+                            }
+                        }
+                        dataStream->semanticData.push_back(std::move(streamObj));
+                    }
+                    else if (semantic.name == "NORMAL" || semantic.name == "NORMAL_BP") {
+                        auto streamObj = std::make_unique<DataStreamNormal>();
+                        streamObj->index = semantic.index;
+                        streamObj->values.reserve(numElements);
+                        for (size_t v = 0; v < numElements; ++v) {
+                            size_t off = v * stride + cOffset;
+                            if (off + sizeof(Vector3) <= dataSize) {
+                                Vector3 norm;
+                                std::memcpy(&norm, rawData + off, sizeof(Vector3));
+                                streamObj->values.push_back(norm);
+                            }
+                        }
+                        dataStream->semanticData.push_back(std::move(streamObj));
+                    }
+                    else if (semantic.name == "TEXCOORD") {
+                        auto streamObj = std::make_unique<DataStreamTexCoord>();
+                        streamObj->index = semantic.index;
+                        streamObj->values.reserve(numElements);
+                        for (size_t v = 0; v < numElements; ++v) {
+                            size_t off = v * stride + cOffset;
+                            if (off + sizeof(TexCoord) <= dataSize) {
+                                TexCoord uv;
+                                std::memcpy(&uv, rawData + off, sizeof(TexCoord));
+                                streamObj->values.push_back(uv);
+                            }
+                        }
+                        dataStream->semanticData.push_back(std::move(streamObj));
+                    }
+                    else if (semantic.name == "COLOR") {
+                        auto streamObj = std::make_unique<DataStreamColor>();
+                        streamObj->index = semantic.index;
+                        streamObj->values.reserve(numElements);
+                        bool isBgra = (cFormat == ComponentFormat::F_NORMUINT8_4_BGRA);
+                        for (size_t v = 0; v < numElements; ++v) {
+                            size_t off = v * stride + cOffset;
+                            if (off + 4 <= dataSize) {
+                                if (isBgra) {
+                                    uint8_t b = rawData[off + 0];
+                                    uint8_t g = rawData[off + 1];
+                                    uint8_t r = rawData[off + 2];
+                                    uint8_t a = rawData[off + 3];
+                                    streamObj->values.push_back(ByteColor4(r, g, b, a));
+                                }
+                                else {
+                                    ByteColor4 col;
+                                    std::memcpy(&col, rawData + off, sizeof(ByteColor4));
+                                    streamObj->values.push_back(col);
+                                }
+                            }
+                        }
+                        dataStream->semanticData.push_back(std::move(streamObj));
                     }
                     else if (semantic.name == "INDEX") {
-                        while (r.tell() + sizeof(uint16_t) <= dataStream->numBytes) {
-                            addStreamValue<DataStreamIndex>(dataStream->semanticData, r.read<uint16_t>());
+                        auto streamObj = std::make_unique<DataStreamIndex>();
+                        streamObj->index = semantic.index;
+                        streamObj->values.reserve(numElements);
+                        for (size_t v = 0; v < numElements; ++v) {
+                            size_t off = v * stride + cOffset;
+                            if (cFormat == ComponentFormat::F_UINT32_1) {
+                                if (off + sizeof(uint32_t) <= dataSize) {
+                                    uint32_t idx;
+                                    std::memcpy(&idx, rawData + off, sizeof(uint32_t));
+                                    streamObj->values.push_back(static_cast<uint16_t>(idx));
+                                }
+                            }
+                            else {
+                                if (off + sizeof(uint16_t) <= dataSize) {
+                                    uint16_t idx;
+                                    std::memcpy(&idx, rawData + off, sizeof(uint16_t));
+                                    streamObj->values.push_back(idx);
+                                }
+                            }
                         }
+                        dataStream->semanticData.push_back(std::move(streamObj));
                     }
                     else {
                         // TOOD: implement rest
                         // Non-fatal: skip other semantics ('MORPHWEIGHTS', 'BONE_PALETTE', 'BLENDWEIGHT', 'BLENDINDICES')
-                        //throw std::runtime_error("Unkonwn semantic name: "+semantic.name);
                     }
                 }
             }
@@ -216,7 +316,7 @@ void NiFile::parseDataStreams() {
 }
 
 NiFile::NiFile(const std::vector<uint8_t>& data) : reader(data), header(reader) {
-	parseBlocks();
+    parseBlocks();
     parseDataStreams();
 }
 
@@ -233,8 +333,8 @@ NiFile::NiFile(const std::string& filePath) {
     if (!file.read(reinterpret_cast<char*>(buffer.data()), size))
         throw std::runtime_error("Failed to read file: " + filePath);
 
-	reader = Reader(buffer);
-	header = NiHeader(reader);
+    reader = Reader(buffer);
+    header = NiHeader(reader);
 
     parseBlocks();
     parseDataStreams();

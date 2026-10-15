@@ -7,4 +7,5 @@ struct NIFORGE_API DataStreamNormal : DataStreamData
 {
 	using value_type = Vector3;
 	std::vector<Vector3> values;
+	uint32_t index = 0;
 };
