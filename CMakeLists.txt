@@ -137,12 +137,14 @@ set_target_properties(${PROJECT_NAME} PROPERTIES
 
 # TESTS
 
-add_custom_command(TARGET NiForgeTests POST_BUILD
-    COMMAND ${CMAKE_COMMAND} -E copy_directory
-    "${CMAKE_CURRENT_SOURCE_DIR}/tests/data"
-    $<TARGET_FILE_DIR:NiForgeTests>/data
-    COMMENT "Copying test data for NiForgeTests..."
-)
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/tests/data")
+    add_custom_command(TARGET NiForgeTests POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_directory
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/data"
+        $<TARGET_FILE_DIR:NiForgeTests>/data
+        COMMENT "Copying test data for NiForgeTests..."
+    )
+endif()
 
 target_link_libraries(NiForgeTests PRIVATE NiForge gtest_main)
 include(GoogleTest)

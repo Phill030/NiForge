@@ -1,6 +1,7 @@
 #include "gtest/gtest.h"
 #include "Reader.hpp"
 #include <cstdint>
+#include <filesystem>
 #include <fstream>
 #include <stdexcept>
 #include <string>
@@ -14,6 +15,9 @@ TEST(ReaderTest, CanBeCreated) {
 
 TEST(ReadFileTest, CanReadFile) {
     std::string testFilePath = "data/WC_Z06_Unicorn_Way.nif";
+    if (!std::filesystem::exists(testFilePath)) {
+        GTEST_SKIP() << "Example file not present: " << testFilePath;
+    }
 
     std::ifstream file(testFilePath, std::ios::binary);
     if (!file.is_open())
@@ -32,6 +36,9 @@ TEST(ReadFileTest, CanReadFile) {
 
 TEST(ParseFile, CanParseFile) {
     std::string testFilePath = "data/WC_Z06_Unicorn_Way.nif";
+    if (!std::filesystem::exists(testFilePath)) {
+        GTEST_SKIP() << "Example file not present: " << testFilePath;
+    }
 
     std::ifstream file(testFilePath, std::ios::binary);
     if (!file.is_open())
@@ -52,6 +59,9 @@ TEST(ParseFile, CanParseFile) {
 
 TEST(ParseFile, CanParseFile2) {
     std::string testFilePath = "data/WC_Z00_Hub.nif";
+    if (!std::filesystem::exists(testFilePath)) {
+        GTEST_SKIP() << "Example file not present: " << testFilePath;
+    }
     NiFile niFile(testFilePath);
     SUCCEED();
 }
@@ -59,6 +69,9 @@ TEST(ParseFile, CanParseFile2) {
 
 TEST(ParseFile, CanParseFile3) {
     std::string testFilePath = "data/WC_Unicorn_DSigns_A01_KH.nif";
+    if (!std::filesystem::exists(testFilePath)) {
+        GTEST_SKIP() << "Example file not present: " << testFilePath;
+    }
     NiFile niFile(testFilePath);
     SUCCEED();
 }
