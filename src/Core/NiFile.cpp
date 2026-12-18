@@ -132,10 +132,16 @@ static const std::unordered_map<std::string, std::function<std::shared_ptr<NiObj
 };
 
 void NiFile::parseBlocks() {
+    blockOffsets.clear();
+    blockActualSizes.clear();
+    blockOffsets.reserve(header.numBlocks);
+    blockActualSizes.reserve(header.numBlocks);
+
     for (uint32_t i = 0; i < header.numBlocks; ++i) {
         std::string blockType = getReadableText(header.blockTypes[header.blockTypeIndex[i]]);
-        uint32_t expectedSize = header.blockSize[i];
+        uint32_t expectedSize = (!header.blockSize.empty() && i < header.blockSize.size()) ? header.blockSize[i] : 0;
         size_t startPos = reader.tell();
+        blockOffsets.push_back(startPos);
 
         auto it = factories.find(blockType);
         if (it != factories.end()) {
@@ -148,15 +154,22 @@ void NiFile::parseBlocks() {
                 throw;
             }
             size_t bytesRead = reader.tell() - startPos;
-            if (bytesRead != expectedSize) {
+            if (!header.blockSize.empty() && bytesRead != expectedSize) {
                 printf("DESYNC [%u] %s: read %zu, exp %u\n",
                        i, blockType.c_str(), bytesRead, expectedSize);
                 reader.seek(startPos + expectedSize);
+                blockActualSizes.push_back(expectedSize);
+            }
+            else {
+                blockActualSizes.push_back(bytesRead);
             }
         }
         else {
             // printf("Unknown block type at index %u: %s\n", i, blockType.c_str());
-            reader.read(expectedSize);
+            if (!header.blockSize.empty()) {
+                reader.read(expectedSize);
+            }
+            blockActualSizes.push_back(expectedSize);
             blocks.push_back(nullptr);
         }
     }

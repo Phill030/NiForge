@@ -19,6 +19,8 @@ private:
 public:
 	NiHeader header;
 	std::vector<std::shared_ptr<NiObject>> blocks;
+	std::vector<size_t> blockOffsets;
+	std::vector<size_t> blockActualSizes;
 
 	explicit NiFile(const std::vector<uint8_t>& data);
     explicit NiFile(const std::string& filePath);
