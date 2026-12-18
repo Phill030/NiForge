@@ -63,6 +63,7 @@ set(HEADER_FILES
     "src/Blocks/NiPixelFormat.hpp"
     "src/Blocks/NiSkinInstance.hpp"
     "src/Blocks/NiSourceTexture.hpp"
+    "src/Blocks/NiSourceCubeMap.hpp"
     "src/Blocks/NiTexture.hpp"
     "src/Blocks/NiTriBasedGeom.hpp"
     "src/Blocks/NiTriShape.hpp"

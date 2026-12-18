@@ -32,6 +32,7 @@
 #include "Blocks/NiObject.hpp"
 #include "Blocks/NiPointLight.hpp"
 #include "Blocks/NiSortAdjustNode.hpp"
+#include "Blocks/NiSourceCubeMap.hpp"
 #include "Blocks/NiSourceTexture.hpp"
 #include "Blocks/NiTextureEffect.hpp"
 #include "Blocks/NiTriShape.hpp"
@@ -114,6 +115,7 @@ static const std::unordered_map<std::string, std::function<std::shared_ptr<NiObj
             {"NiMaterialProperty", [](Reader& r, NiHeader& h) { return std::make_shared<NiMaterialProperty>(r, h); }},
             {"NiDataStream", [](Reader& r, NiHeader& h) { return std::make_shared<NiDataStream>(r, h); }},
             {"NiSourceTexture", [](Reader& r, NiHeader& h) { return std::make_shared<NiSourceTexture>(r, h); }},
+            {"NiSourceCubeMap", [](Reader& r, NiHeader& h) { return std::make_shared<NiSourceCubeMap>(r, h); }},
             {"NiAlphaProperty", [](Reader& r, NiHeader& h) { return std::make_shared<NiAlphaProperty>(r, h); }},
             {"NiSpecularProperty", [](Reader& r, NiHeader& h) { return std::make_shared<NiSpecularProperty>(r, h); }},
             {"NiStencilProperty", [](Reader& r, NiHeader& h) { return std::make_shared<NiStencilProperty>(r, h); }},
