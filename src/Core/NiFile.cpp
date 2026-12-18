@@ -2,10 +2,12 @@
 #include "Blocks/Controller/NiTextureTransformController.hpp"
 #include "Blocks/Controller/NiTransformController.hpp"
 #include "Blocks/Data/NiBooleanExtraData.hpp"
+#include "Blocks/Data/NiColorExtraData.hpp"
 #include "Blocks/Data/NiFloatData.hpp"
 #include "Blocks/Data/NiIntegerExtraData.hpp"
 #include "Blocks/Data/NiIntegersExtraData.hpp"
 #include "Blocks/Data/NiPixelData.hpp"
+#include "Blocks/Data/NiPersistentSrcTextureRendererData.hpp"
 #include "Blocks/Data/NiStringExtraData.hpp"
 #include "Blocks/Data/NiTriShapeData.hpp"
 #include "Blocks/Data/NiFloatExtraData.hpp"
@@ -19,14 +21,19 @@
 #include "Blocks/DataStreamData/DataStreamNormal.hpp"
 #include "Blocks/DataStreamData/DataStreamPosition.hpp"
 #include "Blocks/DataStreamData/DataStreamTexCoord.hpp"
+#include "Blocks/NiAmbientLight.hpp"
 #include "Blocks/NiBillboardNode.hpp"
 #include "Blocks/NiDataStream.hpp"
+#include "Blocks/NiDirectionalLight.hpp"
 #include "Blocks/NiFloatInterpolator.hpp"
+#include "Blocks/NiLight.hpp"
 #include "Blocks/NiMesh.hpp"
 #include "Blocks/NiNode.hpp"
 #include "Blocks/NiObject.hpp"
+#include "Blocks/NiPointLight.hpp"
 #include "Blocks/NiSortAdjustNode.hpp"
 #include "Blocks/NiSourceTexture.hpp"
+#include "Blocks/NiTextureEffect.hpp"
 #include "Blocks/NiTriShape.hpp"
 #include "Blocks/NiTransformInterpolator.hpp"
 #include "Blocks/NiPathInterpolator.hpp"
@@ -122,13 +129,19 @@ static const std::unordered_map<std::string, std::function<std::shared_ptr<NiObj
             {"NiTriShape", [](Reader& r, NiHeader& h) { return std::make_shared<NiTriShape>(r, h); }},
             {"NiTriShapeData", [](Reader& r, NiHeader& h) { return std::make_shared<NiTriShapeData>(r, h); }},
             {"NiPixelData", [](Reader& r, NiHeader& h) { return std::make_shared<NiPixelData>(r, h); }},
+            {"NiPersistentSrcTextureRendererData", [](Reader& r, NiHeader& h) { return std::make_shared<NiPersistentSrcTextureRendererData>(r, h); }},
             {"NiBoolData", [](Reader& r, NiHeader& h) { return std::make_shared<NiBoolData>(r, h); }},
             {"NiFloatExtraData", [](Reader& r, NiHeader& h) { return std::make_shared<NiFloatExtraData>(r, h); }},
             {"NiTransformData", [](Reader& r, NiHeader& h) { return std::make_shared<NiTransformData>(r, h); }},
             {"NiTransformController", [](Reader& r, NiHeader& h) { return std::make_shared<NiTransformController>(r, h); }},
             {"NiTransformInterpolator", [](Reader& r, NiHeader& h) { return std::make_shared<NiTransformInterpolator>(r, h); }},
             {"NiPosData", [](Reader& r, NiHeader& h) { return std::make_shared<NiPosData>(r, h); }},
-            {"NiPathInterpolator", [](Reader& r, NiHeader& h) { return std::make_shared<NiPathInterpolator>(r, h); }}
+            {"NiPathInterpolator", [](Reader& r, NiHeader& h) { return std::make_shared<NiPathInterpolator>(r, h); }},
+            {"NiDirectionalLight", [](Reader& r, NiHeader& h) { return std::make_shared<NiDirectionalLight>(r, h); }},
+            {"NiPointLight", [](Reader& r, NiHeader& h) { return std::make_shared<NiPointLight>(r, h); }},
+            {"NiAmbientLight", [](Reader& r, NiHeader& h) { return std::make_shared<NiAmbientLight>(r, h); }},
+            {"NiColorExtraData", [](Reader& r, NiHeader& h) { return std::make_shared<NiColorExtraData>(r, h); }},
+            {"NiTextureEffect", [](Reader& r, NiHeader& h) { return std::make_shared<NiTextureEffect>(r, h); }}
 };
 
 void NiFile::parseBlocks() {
