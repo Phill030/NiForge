@@ -50,7 +50,7 @@ public:
 	TexDesc(Reader& reader, const NiHeader& header) : source(Ref<NiSourceTexture>(reader)) {
 		flags = reader.read<uint16_t>();
 
-		ExcludeVersion(NiVersion(20, 3, 0, 9))
+		if (header.version >= NiVersion(20, 5, 0, 4))
 			maxAnisotropy = reader.read<uint16_t>();
 
 		hasTextureTransform = reader.read<bool>();

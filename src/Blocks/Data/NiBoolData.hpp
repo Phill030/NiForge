@@ -24,6 +24,7 @@ struct NIFORGE_API NiBoolData : NiObject
 				case KeyType::CONST_KEY:
 					key.time = reader.read<float>();
 					key.value = reader.read<uint8_t>();
+					data.keys.push_back(key);
 					break;
 				default:
 					throw std::runtime_error("Unknown KeyType in NiBoolData: " + std::to_string(static_cast<uint32_t>(data.interpolation)));

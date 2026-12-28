@@ -1,5 +1,7 @@
 #pragma once
 #include "Reader.hpp"
+#include "Core/NiHeader.hpp"
+#include "Core/NiVersion.hpp"
 #include "NiObject.hpp"
 #include <cstdint>
 #include <vector>
@@ -100,16 +102,18 @@ public:
     uint32_t extraData;
     uint8_t flags;
     PixelTiling tiling;
-    bool sRGBSpace;
+    bool sRGBSpace = false;
     std::vector<PixelFormatComponent> channels; // Hardcoded to 4 ?
-    NiPixelFormat(Reader& reader) {
+    NiPixelFormat(Reader& reader, const NiHeader& header) {
 		pixelFormat = static_cast<PixelFormat>(reader.read<uint32_t>());
 		bitsPerPixel = reader.read<uint8_t>();
 		rendererHint = reader.read<uint32_t>();
 		extraData = reader.read<uint32_t>();
 		flags = reader.read<uint8_t>();
 		tiling = static_cast<PixelTiling>(reader.read<uint32_t>());
-		sRGBSpace = reader.read<bool>();
+		if (header.version >= NiVersion(20, 3, 0, 4)) {
+			sRGBSpace = reader.read<bool>();
+		}
 
 		channels.reserve(4);
         for (uint32_t i = 0; i < 4; i++) {

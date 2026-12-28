@@ -19,7 +19,7 @@ public:
 	uint32_t numFaces;
 	std::vector<uint8_t> pixelData;
 
-	NiPixelData(Reader& reader, const NiHeader& header) : NiPixelFormat(reader), palette(Ref<NiPalette>(reader)) {
+	NiPixelData(Reader& reader, const NiHeader& header) : NiPixelFormat(reader, header), palette(Ref<NiPalette>(reader)) {
 		numMipMaps = reader.read<uint32_t>();
 		bytesPerPixel = reader.read<uint32_t>();
 		mipMaps.reserve(numMipMaps);

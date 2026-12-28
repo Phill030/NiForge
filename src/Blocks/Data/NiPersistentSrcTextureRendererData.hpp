@@ -44,7 +44,7 @@ public:
 	std::vector<uint8_t> pixelData;
 
 	NiPersistentSrcTextureRendererData(Reader& reader, const NiHeader& header)
-		: NiPixelFormat(reader), palette(Ref<NiPalette>(reader)) {
+		: NiPixelFormat(reader, header), palette(Ref<NiPalette>(reader)) {
 		numMipMaps = reader.read<uint32_t>();
 		bytesPerPixel = reader.read<uint32_t>();
 		mipMaps.reserve(numMipMaps);
