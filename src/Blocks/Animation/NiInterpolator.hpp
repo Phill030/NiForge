@@ -1,5 +1,5 @@
 #pragma once
-#include "NiObject.hpp"
+#include "Blocks/NiObject.hpp"
 
 struct NIFORGE_API NiInterpolator : NiObject
 {

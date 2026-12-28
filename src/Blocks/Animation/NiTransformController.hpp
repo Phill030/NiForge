@@ -1,7 +1,7 @@
 #pragma once
 #include "NiKeyframeController.hpp"
 #include "Reader.hpp"
-#include "NiHeader.hpp"
+#include "Core/NiHeader.hpp"
 
 struct NIFORGE_API NiTransformController : NiKeyframeController
 {

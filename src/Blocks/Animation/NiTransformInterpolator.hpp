@@ -1,7 +1,7 @@
 #pragma once
 #include "NiKeyBasedInterpolator.hpp"
 #include "Types/NiQuatTransform.hpp"
-#include "Data/NiTransformData.hpp"
+#include "Blocks/Data/NiTransformData.hpp"
 #include "Types/Ref.hpp"
 
 struct NIFORGE_API NiTransformInterpolator : NiKeyBasedInterpolator

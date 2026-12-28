@@ -2,7 +2,7 @@
 #include "NiKeyBasedInterpolator.hpp"
 #include "Reader.hpp"
 #include "Core/NiHeader.hpp"
-#include "Data/NiFloatData.hpp"
+#include "Blocks/Data/NiFloatData.hpp"
 #include "Types/Ref.hpp"
 
 struct NIFORGE_API NiFloatInterpolator : NiKeyBasedInterpolator

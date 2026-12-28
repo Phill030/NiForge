@@ -1,6 +1,6 @@
 #pragma once
 #include "NiAvObject.hpp"
-#include "NiSkinInstance.hpp"
+#include "Animation/NiSkinInstance.hpp"
 #include "Data/NiGeometryData.hpp"
 #include "Types/Ref.hpp"
 #include "Types/MaterialData.hpp"

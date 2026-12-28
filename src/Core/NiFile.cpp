@@ -1,6 +1,44 @@
-#include "Blocks/Controller/NiMorphWeightsController.hpp"
-#include "Blocks/Controller/NiTextureTransformController.hpp"
-#include "Blocks/Controller/NiTransformController.hpp"
+#include "Blocks/Animation/NiBoolInterpolator.hpp"
+#include "Blocks/Animation/NiBoolTimelineInterpolator.hpp"
+#include "Blocks/Animation/NiFlipController.hpp"
+#include "Blocks/Animation/NiAlphaController.hpp"
+#include "Blocks/Animation/NiBSplineBasisData.hpp"
+#include "Blocks/Animation/NiBSplineCompFloatEvaluator.hpp"
+#include "Blocks/Animation/NiBSplineCompTransformEvaluator.hpp"
+#include "Blocks/Animation/NiBSplineCompTransformInterpolator.hpp"
+#include "Blocks/Animation/NiBSplineData.hpp"
+#include "Blocks/Animation/NiConstFloatEvaluator.hpp"
+#include "Blocks/Animation/NiControllerSequence.hpp"
+#include "Blocks/Animation/NiSequenceData.hpp"
+#include "Blocks/Animation/NiTransformEvaluator.hpp"
+#include "Blocks/Animation/NiLightDimmerController.hpp"
+#include "Blocks/Animation/NiVisController.hpp"
+#include "Blocks/Animation/NiMaterialColorController.hpp"
+#include "Blocks/Animation/NiMorphMeshModifier.hpp"
+#include "Blocks/Animation/NiPSBoundUpdater.hpp"
+#include "Blocks/Animation/NiPSBoxEmitter.hpp"
+#include "Blocks/Animation/NiPSDragForce.hpp"
+#include "Blocks/Animation/NiPSEmitParticlesCtlr.hpp"
+#include "Blocks/Animation/NiPSEmitterRadiusCtlr.hpp"
+#include "Blocks/Animation/NiPSEmitterSpeedCtlr.hpp"
+#include "Blocks/Animation/NiPSFacingQuadGenerator.hpp"
+#include "Blocks/Animation/NiPSForceActiveCtlr.hpp"
+#include "Blocks/Animation/NiPSGravityForce.hpp"
+#include "Blocks/Animation/NiPSMeshEmitter.hpp"
+#include "Blocks/Animation/NiPSMeshParticleSystem.hpp"
+#include "Blocks/Animation/NiPSParticleSystem.hpp"
+#include "Blocks/Animation/NiPSPlanarCollider.hpp"
+#include "Blocks/Animation/NiPSSimulator.hpp"
+#include "Blocks/Animation/NiPSSimulatorCollidersStep.hpp"
+#include "Blocks/Animation/NiPSSimulatorFinalStep.hpp"
+#include "Blocks/Animation/NiPSSimulatorForcesStep.hpp"
+#include "Blocks/Animation/NiPSSimulatorGeneralStep.hpp"
+#include "Blocks/Animation/NiPSSpawner.hpp"
+#include "Blocks/Animation/NiPoint3Interpolator.hpp"
+#include "Blocks/Animation/NiFloatExtraDataController.hpp"
+#include "Blocks/Animation/NiMorphWeightsController.hpp"
+#include "Blocks/Animation/NiTextureTransformController.hpp"
+#include "Blocks/Animation/NiTransformController.hpp"
 #include "Blocks/Data/NiBooleanExtraData.hpp"
 #include "Blocks/Data/NiColorExtraData.hpp"
 #include "Blocks/Data/NiFloatData.hpp"
@@ -9,11 +47,16 @@
 #include "Blocks/Data/NiPixelData.hpp"
 #include "Blocks/Data/NiPersistentSrcTextureRendererData.hpp"
 #include "Blocks/Data/NiStringExtraData.hpp"
+#include "Blocks/Data/NiTextKeyExtraData.hpp"
 #include "Blocks/Data/NiTriShapeData.hpp"
+#include "Blocks/Data/NiTriStripsData.hpp"
 #include "Blocks/Data/NiFloatExtraData.hpp"
 #include "Blocks/Data/NiTransformData.hpp"
 #include "Blocks/Data/NiPosData.hpp"
 #include "Blocks/Data/NiBoolData.hpp"
+#include "Blocks/DataStreamData/DataStreamBlendIndices.hpp"
+#include "Blocks/DataStreamData/DataStreamBlendWeight.hpp"
+#include "Blocks/DataStreamData/DataStreamBonePalette.hpp"
 #include "Blocks/DataStreamData/DataStreamColor.hpp"
 #include "Blocks/DataStreamData/DataStreamData.hpp"
 #include "Blocks/DataStreamData/DataStreamIndex.hpp"
@@ -25,9 +68,10 @@
 #include "Blocks/NiBillboardNode.hpp"
 #include "Blocks/NiDataStream.hpp"
 #include "Blocks/NiDirectionalLight.hpp"
-#include "Blocks/NiFloatInterpolator.hpp"
+#include "Blocks/Animation/NiFloatInterpolator.hpp"
 #include "Blocks/NiLight.hpp"
 #include "Blocks/NiMesh.hpp"
+#include "Blocks/Animation/NiSkinningMeshModifier.hpp"
 #include "Blocks/NiNode.hpp"
 #include "Blocks/NiObject.hpp"
 #include "Blocks/NiPointLight.hpp"
@@ -36,8 +80,9 @@
 #include "Blocks/NiSourceTexture.hpp"
 #include "Blocks/NiTextureEffect.hpp"
 #include "Blocks/NiTriShape.hpp"
-#include "Blocks/NiTransformInterpolator.hpp"
-#include "Blocks/NiPathInterpolator.hpp"
+#include "Blocks/NiTriStrips.hpp"
+#include "Blocks/Animation/NiTransformInterpolator.hpp"
+#include "Blocks/Animation/NiPathInterpolator.hpp"
 #include "Blocks/Property/NiAlphaProperty.hpp"
 #include "Blocks/Property/NiMaterialProperty.hpp"
 #include "Blocks/Property/NiSpecularProperty.hpp"
@@ -112,6 +157,7 @@ static const std::unordered_map<std::string, std::function<std::shared_ptr<NiObj
             {"NiMesh", [](Reader& r, NiHeader& h) { return std::make_shared<NiMesh>(r, h); }},
             {"NiTexturingProperty", [](Reader& r, NiHeader& h) { return std::make_shared<NiTexturingProperty>(r, h); }},
             {"NiStringExtraData", [](Reader& r, NiHeader& h) { return std::make_shared<NiStringExtraData>(r, h); }},
+            {"NiTextKeyExtraData", [](Reader& r, NiHeader& h) { return std::make_shared<NiTextKeyExtraData>(r, h); }},
             {"NiMaterialProperty", [](Reader& r, NiHeader& h) { return std::make_shared<NiMaterialProperty>(r, h); }},
             {"NiDataStream", [](Reader& r, NiHeader& h) { return std::make_shared<NiDataStream>(r, h); }},
             {"NiSourceTexture", [](Reader& r, NiHeader& h) { return std::make_shared<NiSourceTexture>(r, h); }},
@@ -123,6 +169,8 @@ static const std::unordered_map<std::string, std::function<std::shared_ptr<NiObj
             {"NiFloatInterpolator", [](Reader& r, NiHeader& h) { return std::make_shared<NiFloatInterpolator>(r, h); }},
             {"NiFloatData", [](Reader& r, NiHeader& h) { return std::make_shared<NiFloatData>(r, h); }},
             {"NiMorphWeightsController", [](Reader& r, NiHeader& h) { return std::make_shared<NiMorphWeightsController>(r, h); }},
+            {"NiFloatExtraDataController", [](Reader& r, NiHeader& h) { return std::make_shared<NiFloatExtraDataController>(r, h); }},
+            {"NiSkinningMeshModifier", [](Reader& r, NiHeader& h) { return std::make_shared<NiSkinningMeshModifier>(r, h); }},
             {"NiBillboardNode", [](Reader& r, NiHeader& h) { return std::make_shared<NiBillboardNode>(r, h); }},
             {"NiSortAdjustNode", [](Reader& r, NiHeader& h) { return std::make_shared<NiSortAdjustNode>(r, h); }},
             {"NiBooleanExtraData", [](Reader& r, NiHeader& h) { return std::make_shared<NiBooleanExtraData>(r, h); }},
@@ -130,6 +178,8 @@ static const std::unordered_map<std::string, std::function<std::shared_ptr<NiObj
             {"NiIntegersExtraData", [](Reader& r, NiHeader& h) { return std::make_shared<NiIntegersExtraData>(r, h); }},
             {"NiTriShape", [](Reader& r, NiHeader& h) { return std::make_shared<NiTriShape>(r, h); }},
             {"NiTriShapeData", [](Reader& r, NiHeader& h) { return std::make_shared<NiTriShapeData>(r, h); }},
+            {"NiTriStrips", [](Reader& r, NiHeader& h) { return std::make_shared<NiTriStrips>(r, h); }},
+            {"NiTriStripsData", [](Reader& r, NiHeader& h) { return std::make_shared<NiTriStripsData>(r, h); }},
             {"NiPixelData", [](Reader& r, NiHeader& h) { return std::make_shared<NiPixelData>(r, h); }},
             {"NiPersistentSrcTextureRendererData", [](Reader& r, NiHeader& h) { return std::make_shared<NiPersistentSrcTextureRendererData>(r, h); }},
             {"NiBoolData", [](Reader& r, NiHeader& h) { return std::make_shared<NiBoolData>(r, h); }},
@@ -143,7 +193,44 @@ static const std::unordered_map<std::string, std::function<std::shared_ptr<NiObj
             {"NiPointLight", [](Reader& r, NiHeader& h) { return std::make_shared<NiPointLight>(r, h); }},
             {"NiAmbientLight", [](Reader& r, NiHeader& h) { return std::make_shared<NiAmbientLight>(r, h); }},
             {"NiColorExtraData", [](Reader& r, NiHeader& h) { return std::make_shared<NiColorExtraData>(r, h); }},
-            {"NiTextureEffect", [](Reader& r, NiHeader& h) { return std::make_shared<NiTextureEffect>(r, h); }}
+            {"NiTextureEffect", [](Reader& r, NiHeader& h) { return std::make_shared<NiTextureEffect>(r, h); }},
+            {"NiBoolInterpolator", [](Reader& r, NiHeader& h) { return std::make_shared<NiBoolInterpolator>(r, h); }},
+            {"NiBoolTimelineInterpolator", [](Reader& r, NiHeader& h) { return std::make_shared<NiBoolTimelineInterpolator>(r, h); }},
+            {"NiFlipController", [](Reader& r, NiHeader& h) { return std::make_shared<NiFlipController>(r, h); }},
+            {"NiAlphaController", [](Reader& r, NiHeader& h) { return std::make_shared<NiAlphaController>(r, h); }},
+            {"NiBSplineBasisData", [](Reader& r, NiHeader& h) { return std::make_shared<NiBSplineBasisData>(r, h); }},
+            {"NiBSplineCompFloatEvaluator", [](Reader& r, NiHeader& h) { return std::make_shared<NiBSplineCompFloatEvaluator>(r, h); }},
+            {"NiBSplineCompTransformEvaluator", [](Reader& r, NiHeader& h) { return std::make_shared<NiBSplineCompTransformEvaluator>(r, h); }},
+            {"NiBSplineCompTransformInterpolator", [](Reader& r, NiHeader& h) { return std::make_shared<NiBSplineCompTransformInterpolator>(r, h); }},
+            {"NiBSplineData", [](Reader& r, NiHeader& h) { return std::make_shared<NiBSplineData>(r, h); }},
+            {"NiConstFloatEvaluator", [](Reader& r, NiHeader& h) { return std::make_shared<NiConstFloatEvaluator>(r, h); }},
+            {"NiControllerSequence", [](Reader& r, NiHeader& h) { return std::make_shared<NiControllerSequence>(r, h); }},
+            {"NiSequenceData", [](Reader& r, NiHeader& h) { return std::make_shared<NiSequenceData>(r, h); }},
+            {"NiTransformEvaluator", [](Reader& r, NiHeader& h) { return std::make_shared<NiTransformEvaluator>(r, h); }},
+            {"NiLightDimmerController", [](Reader& r, NiHeader& h) { return std::make_shared<NiLightDimmerController>(r, h); }},
+            {"NiVisController", [](Reader& r, NiHeader& h) { return std::make_shared<NiVisController>(r, h); }},
+            {"NiMaterialColorController", [](Reader& r, NiHeader& h) { return std::make_shared<NiMaterialColorController>(r, h); }},
+            {"NiMorphMeshModifier", [](Reader& r, NiHeader& h) { return std::make_shared<NiMorphMeshModifier>(r, h); }},
+            {"NiPSBoundUpdater", [](Reader& r, NiHeader& h) { return std::make_shared<NiPSBoundUpdater>(r, h); }},
+            {"NiPSBoxEmitter", [](Reader& r, NiHeader& h) { return std::make_shared<NiPSBoxEmitter>(r, h); }},
+            {"NiPSDragForce", [](Reader& r, NiHeader& h) { return std::make_shared<NiPSDragForce>(r, h); }},
+            {"NiPSEmitParticlesCtlr", [](Reader& r, NiHeader& h) { return std::make_shared<NiPSEmitParticlesCtlr>(r, h); }},
+            {"NiPSEmitterRadiusCtlr", [](Reader& r, NiHeader& h) { return std::make_shared<NiPSEmitterRadiusCtlr>(r, h); }},
+            {"NiPSEmitterSpeedCtlr", [](Reader& r, NiHeader& h) { return std::make_shared<NiPSEmitterSpeedCtlr>(r, h); }},
+            {"NiPSFacingQuadGenerator", [](Reader& r, NiHeader& h) { return std::make_shared<NiPSFacingQuadGenerator>(r, h); }},
+            {"NiPSForceActiveCtlr", [](Reader& r, NiHeader& h) { return std::make_shared<NiPSForceActiveCtlr>(r, h); }},
+            {"NiPSGravityForce", [](Reader& r, NiHeader& h) { return std::make_shared<NiPSGravityForce>(r, h); }},
+            {"NiPSMeshEmitter", [](Reader& r, NiHeader& h) { return std::make_shared<NiPSMeshEmitter>(r, h); }},
+            {"NiPSMeshParticleSystem", [](Reader& r, NiHeader& h) { return std::make_shared<NiPSMeshParticleSystem>(r, h); }},
+            {"NiPSParticleSystem", [](Reader& r, NiHeader& h) { return std::make_shared<NiPSParticleSystem>(r, h); }},
+            {"NiPSPlanarCollider", [](Reader& r, NiHeader& h) { return std::make_shared<NiPSPlanarCollider>(r, h); }},
+            {"NiPSSimulator", [](Reader& r, NiHeader& h) { return std::make_shared<NiPSSimulator>(r, h); }},
+            {"NiPSSimulatorCollidersStep", [](Reader& r, NiHeader& h) { return std::make_shared<NiPSSimulatorCollidersStep>(r, h); }},
+            {"NiPSSimulatorFinalStep", [](Reader& r, NiHeader& h) { return std::make_shared<NiPSSimulatorFinalStep>(r, h); }},
+            {"NiPSSimulatorForcesStep", [](Reader& r, NiHeader& h) { return std::make_shared<NiPSSimulatorForcesStep>(r, h); }},
+            {"NiPSSimulatorGeneralStep", [](Reader& r, NiHeader& h) { return std::make_shared<NiPSSimulatorGeneralStep>(r, h); }},
+            {"NiPSSpawner", [](Reader& r, NiHeader& h) { return std::make_shared<NiPSSpawner>(r, h); }},
+            {"NiPoint3Interpolator", [](Reader& r, NiHeader& h) { return std::make_shared<NiPoint3Interpolator>(r, h); }}
 };
 
 void NiFile::parseBlocks() {
@@ -333,9 +420,74 @@ void NiFile::parseDataStreams() {
                         }
                         dataStream->semanticData.push_back(std::move(streamObj));
                     }
+                    else if (semantic.name == "BLENDWEIGHT") {
+                        auto streamObj = std::make_unique<DataStreamBlendWeight>();
+                        streamObj->index = semantic.index;
+                        streamObj->values.reserve(numElements);
+                        for (size_t v = 0; v < numElements; ++v) {
+                            size_t off = v * stride + cOffset;
+                            std::array<float, 4> w{ 0.0f, 0.0f, 0.0f, 0.0f };
+                            if (cFormat == ComponentFormat::F_FLOAT32_4 && off + 16 <= dataSize) {
+                                std::memcpy(w.data(), rawData + off, 16);
+                            }
+                            else if (cFormat == ComponentFormat::F_FLOAT32_3 && off + 12 <= dataSize) {
+                                std::memcpy(w.data(), rawData + off, 12);
+                                float rem = 1.0f - (w[0] + w[1] + w[2]);
+                                w[3] = (rem > 0.0f) ? rem : 0.0f;
+                            }
+                            else if ((cFormat == ComponentFormat::F_NORMUINT8_4 || cFormat == ComponentFormat::F_UINT8_4) && off + 4 <= dataSize) {
+                                for (int k = 0; k < 4; ++k) w[k] = rawData[off + k] / 255.0f;
+                            }
+                            else if (cFormat == ComponentFormat::F_FLOAT32_2 && off + 8 <= dataSize) {
+                                std::memcpy(w.data(), rawData + off, 8);
+                                float rem = 1.0f - (w[0] + w[1]);
+                                w[2] = (rem > 0.0f) ? rem : 0.0f;
+                            }
+                            else if (cFormat == ComponentFormat::F_FLOAT32_1 && off + 4 <= dataSize) {
+                                std::memcpy(w.data(), rawData + off, 4);
+                            }
+                            streamObj->values.push_back(w);
+                        }
+                        dataStream->semanticData.push_back(std::move(streamObj));
+                    }
+                    else if (semantic.name == "BLENDINDICES") {
+                        auto streamObj = std::make_unique<DataStreamBlendIndices>();
+                        streamObj->index = semantic.index;
+                        streamObj->values.reserve(numElements);
+                        for (size_t v = 0; v < numElements; ++v) {
+                            size_t off = v * stride + cOffset;
+                            std::array<uint16_t, 4> bi{ 0, 0, 0, 0 };
+                            if ((cFormat == ComponentFormat::F_UINT8_4 || cFormat == ComponentFormat::F_NORMUINT8_4 || cFormat == ComponentFormat::F_INT8_4) && off + 4 <= dataSize) {
+                                for (int k = 0; k < 4; ++k) bi[k] = rawData[off + k];
+                            }
+                            else if ((cFormat == ComponentFormat::F_UINT16_4 || cFormat == ComponentFormat::F_INT16_4) && off + 8 <= dataSize) {
+                                std::memcpy(bi.data(), rawData + off, 8);
+                            }
+                            streamObj->values.push_back(bi);
+                        }
+                        dataStream->semanticData.push_back(std::move(streamObj));
+                    }
+                    else if (semantic.name == "BONE_PALETTE") {
+                        auto streamObj = std::make_unique<DataStreamBonePalette>();
+                        streamObj->index = semantic.index;
+                        streamObj->values.reserve(numElements);
+                        for (size_t v = 0; v < numElements; ++v) {
+                            size_t off = v * stride + cOffset;
+                            if (cFormat == ComponentFormat::F_UINT32_1 && off + 4 <= dataSize) {
+                                uint32_t idx = 0;
+                                std::memcpy(&idx, rawData + off, 4);
+                                streamObj->values.push_back(static_cast<uint16_t>(idx));
+                            }
+                            else if (off + 2 <= dataSize) {
+                                uint16_t idx = 0;
+                                std::memcpy(&idx, rawData + off, 2);
+                                streamObj->values.push_back(idx);
+                            }
+                        }
+                        dataStream->semanticData.push_back(std::move(streamObj));
+                    }
                     else {
-                        // TOOD: implement rest
-                        // Non-fatal: skip other semantics ('MORPHWEIGHTS', 'BONE_PALETTE', 'BLENDWEIGHT', 'BLENDINDICES')
+                        // Non-fatal: skip other semantics ('MORPHWEIGHTS', etc.)
                     }
                 }
             }
