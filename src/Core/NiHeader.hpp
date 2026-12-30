@@ -24,7 +24,7 @@ struct NIFORGE_API NiHeader
 	std::string getIndexString(Reader& reader) const {
 		int32_t stringIndex = reader.read<int32_t>();
 
-		if (stringIndex == 0xFFFFFFFF) {
+		if (stringIndex < 0 || static_cast<size_t>(stringIndex) >= strings.size()) {
 			return "";
 		}
 

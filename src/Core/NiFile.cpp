@@ -18,10 +18,12 @@
 #include "Blocks/Animation/NiPSBoundUpdater.hpp"
 #include "Blocks/Animation/NiPSBoxEmitter.hpp"
 #include "Blocks/Animation/NiPSCylinderEmitter.hpp"
+#include "Blocks/Animation/NiPSSphereEmitter.hpp"
 #include "Blocks/Animation/NiPSDragForce.hpp"
 #include "Blocks/Animation/NiPSEmitParticlesCtlr.hpp"
 #include "Blocks/Animation/NiPSEmitterRadiusCtlr.hpp"
 #include "Blocks/Animation/NiPSEmitterSpeedCtlr.hpp"
+#include "Blocks/Animation/NiPSEmitterLifeSpanCtlr.hpp"
 #include "Blocks/Animation/NiPSFacingQuadGenerator.hpp"
 #include "Blocks/Animation/NiPSForceActiveCtlr.hpp"
 #include "Blocks/Animation/NiPSGravityForce.hpp"
@@ -36,6 +38,10 @@
 #include "Blocks/Animation/NiPSSimulatorGeneralStep.hpp"
 #include "Blocks/Animation/NiPSSpawner.hpp"
 #include "Blocks/Animation/NiPoint3Interpolator.hpp"
+#include "Blocks/Animation/NiLookAtInterpolator.hpp"
+#include "Blocks/Animation/NiPSResetOnLoopCtlr.hpp"
+#include "Blocks/Animation/NiColorData.hpp"
+#include "Blocks/Animation/NiPSysBlocks.hpp"
 #include "Blocks/Animation/NiFloatExtraDataController.hpp"
 #include "Blocks/Animation/NiMorphWeightsController.hpp"
 #include "Blocks/Animation/NiTextureTransformController.hpp"
@@ -76,6 +82,8 @@
 #include "Blocks/NiNode.hpp"
 #include "Blocks/NiObject.hpp"
 #include "Blocks/NiPointLight.hpp"
+#include "Blocks/NiSpotLight.hpp"
+#include "Blocks/NiCamera.hpp"
 #include "Blocks/NiSortAdjustNode.hpp"
 #include "Blocks/NiSourceCubeMap.hpp"
 #include "Blocks/NiSourceTexture.hpp"
@@ -192,6 +200,8 @@ static const std::unordered_map<std::string, std::function<std::shared_ptr<NiObj
             {"NiPathInterpolator", [](Reader& r, NiHeader& h) { return std::make_shared<NiPathInterpolator>(r, h); }},
             {"NiDirectionalLight", [](Reader& r, NiHeader& h) { return std::make_shared<NiDirectionalLight>(r, h); }},
             {"NiPointLight", [](Reader& r, NiHeader& h) { return std::make_shared<NiPointLight>(r, h); }},
+            {"NiSpotLight", [](Reader& r, NiHeader& h) { return std::make_shared<NiSpotLight>(r, h); }},
+            {"NiCamera", [](Reader& r, NiHeader& h) { return std::make_shared<NiCamera>(r, h); }},
             {"NiAmbientLight", [](Reader& r, NiHeader& h) { return std::make_shared<NiAmbientLight>(r, h); }},
             {"NiColorExtraData", [](Reader& r, NiHeader& h) { return std::make_shared<NiColorExtraData>(r, h); }},
             {"NiTextureEffect", [](Reader& r, NiHeader& h) { return std::make_shared<NiTextureEffect>(r, h); }},
@@ -215,10 +225,12 @@ static const std::unordered_map<std::string, std::function<std::shared_ptr<NiObj
             {"NiPSBoundUpdater", [](Reader& r, NiHeader& h) { return std::make_shared<NiPSBoundUpdater>(r, h); }},
             {"NiPSBoxEmitter", [](Reader& r, NiHeader& h) { return std::make_shared<NiPSBoxEmitter>(r, h); }},
             {"NiPSCylinderEmitter", [](Reader& r, NiHeader& h) { return std::make_shared<NiPSCylinderEmitter>(r, h); }},
+            {"NiPSSphereEmitter", [](Reader& r, NiHeader& h) { return std::make_shared<NiPSSphereEmitter>(r, h); }},
             {"NiPSDragForce", [](Reader& r, NiHeader& h) { return std::make_shared<NiPSDragForce>(r, h); }},
             {"NiPSEmitParticlesCtlr", [](Reader& r, NiHeader& h) { return std::make_shared<NiPSEmitParticlesCtlr>(r, h); }},
             {"NiPSEmitterRadiusCtlr", [](Reader& r, NiHeader& h) { return std::make_shared<NiPSEmitterRadiusCtlr>(r, h); }},
             {"NiPSEmitterSpeedCtlr", [](Reader& r, NiHeader& h) { return std::make_shared<NiPSEmitterSpeedCtlr>(r, h); }},
+            {"NiPSEmitterLifeSpanCtlr", [](Reader& r, NiHeader& h) { return std::make_shared<NiPSEmitterLifeSpanCtlr>(r, h); }},
             {"NiPSFacingQuadGenerator", [](Reader& r, NiHeader& h) { return std::make_shared<NiPSFacingQuadGenerator>(r, h); }},
             {"NiPSForceActiveCtlr", [](Reader& r, NiHeader& h) { return std::make_shared<NiPSForceActiveCtlr>(r, h); }},
             {"NiPSGravityForce", [](Reader& r, NiHeader& h) { return std::make_shared<NiPSGravityForce>(r, h); }},
@@ -232,7 +244,28 @@ static const std::unordered_map<std::string, std::function<std::shared_ptr<NiObj
             {"NiPSSimulatorForcesStep", [](Reader& r, NiHeader& h) { return std::make_shared<NiPSSimulatorForcesStep>(r, h); }},
             {"NiPSSimulatorGeneralStep", [](Reader& r, NiHeader& h) { return std::make_shared<NiPSSimulatorGeneralStep>(r, h); }},
             {"NiPSSpawner", [](Reader& r, NiHeader& h) { return std::make_shared<NiPSSpawner>(r, h); }},
-            {"NiPoint3Interpolator", [](Reader& r, NiHeader& h) { return std::make_shared<NiPoint3Interpolator>(r, h); }}
+            {"NiPoint3Interpolator", [](Reader& r, NiHeader& h) { return std::make_shared<NiPoint3Interpolator>(r, h); }},
+            {"NiLookAtInterpolator", [](Reader& r, NiHeader& h) { return std::make_shared<NiLookAtInterpolator>(r, h); }},
+            {"NiPSResetOnLoopCtlr", [](Reader& r, NiHeader& h) { return std::make_shared<NiPSResetOnLoopCtlr>(r, h); }},
+            {"NiColorData", [](Reader& r, NiHeader& h) { return std::make_shared<NiColorData>(r, h); }},
+            {"NiMultiTargetTransformController", [](Reader& r, NiHeader& h) { return std::make_shared<NiMultiTargetTransformController>(r, h); }},
+            {"NiMeshPSysData", [](Reader& r, NiHeader& h) { return std::make_shared<NiMeshPSysData>(r, h); }},
+            {"NiMeshParticleSystem", [](Reader& r, NiHeader& h) { return std::make_shared<NiMeshParticleSystem>(r, h); }},
+            {"NiPSysAgeDeathModifier", [](Reader& r, NiHeader& h) { return std::make_shared<NiPSysAgeDeathModifier>(r, h); }},
+            {"NiPSysBoundUpdateModifier", [](Reader& r, NiHeader& h) { return std::make_shared<NiPSysBoundUpdateModifier>(r, h); }},
+            {"NiPSysBoxEmitter", [](Reader& r, NiHeader& h) { return std::make_shared<NiPSysBoxEmitter>(r, h); }},
+            {"NiPSysColorModifier", [](Reader& r, NiHeader& h) { return std::make_shared<NiPSysColorModifier>(r, h); }},
+            {"NiPSysData", [](Reader& r, NiHeader& h) { return std::make_shared<NiPSysData>(r, h); }},
+            {"NiPSysEmitterCtlr", [](Reader& r, NiHeader& h) { return std::make_shared<NiPSysEmitterCtlr>(r, h); }},
+            {"NiPSysGravityModifier", [](Reader& r, NiHeader& h) { return std::make_shared<NiPSysGravityModifier>(r, h); }},
+            {"NiPSysGrowFadeModifier", [](Reader& r, NiHeader& h) { return std::make_shared<NiPSysGrowFadeModifier>(r, h); }},
+            {"NiPSysMeshEmitter", [](Reader& r, NiHeader& h) { return std::make_shared<NiPSysMeshEmitter>(r, h); }},
+            {"NiPSysMeshUpdateModifier", [](Reader& r, NiHeader& h) { return std::make_shared<NiPSysMeshUpdateModifier>(r, h); }},
+            {"NiPSysPositionModifier", [](Reader& r, NiHeader& h) { return std::make_shared<NiPSysPositionModifier>(r, h); }},
+            {"NiPSysRotationModifier", [](Reader& r, NiHeader& h) { return std::make_shared<NiPSysRotationModifier>(r, h); }},
+            {"NiPSysSpawnModifier", [](Reader& r, NiHeader& h) { return std::make_shared<NiPSysSpawnModifier>(r, h); }},
+            {"NiPSysUpdateCtlr", [](Reader& r, NiHeader& h) { return std::make_shared<NiPSysUpdateCtlr>(r, h); }},
+            {"NiParticleSystem", [](Reader& r, NiHeader& h) { return std::make_shared<NiParticleSystem>(r, h); }}
 };
 
 void NiFile::parseBlocks() {
@@ -242,7 +275,13 @@ void NiFile::parseBlocks() {
     blockActualSizes.reserve(header.numBlocks);
 
     for (uint32_t i = 0; i < header.numBlocks; ++i) {
-        std::string blockType = getReadableText(header.blockTypes[header.blockTypeIndex[i]]);
+        if (i >= header.blockTypeIndex.size()) {
+            blocks.push_back(nullptr);
+            blockActualSizes.push_back(0);
+            continue;
+        }
+        uint16_t typeIdx = header.blockTypeIndex[i];
+        std::string blockType = (typeIdx < header.blockTypes.size()) ? getReadableText(header.blockTypes[typeIdx]) : "";
         uint32_t expectedSize = (!header.blockSize.empty() && i < header.blockSize.size()) ? header.blockSize[i] : 0;
         size_t startPos = reader.tell();
         blockOffsets.push_back(startPos);
