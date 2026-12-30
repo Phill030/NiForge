@@ -1,8 +1,8 @@
 #pragma once
 #include "Core/NiHeader.hpp"
 #include "Reader.hpp"
-#include "NiSingleInterpController.hpp"
-#include "NiInterpolator.hpp"
+#include "../NiSingleInterpController.hpp"
+#include "../NiInterpolator.hpp"
 #include "Types/Ref.hpp"
 #include <string>
 

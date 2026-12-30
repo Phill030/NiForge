@@ -1,7 +1,7 @@
 #pragma once
 #include "Core/NiHeader.hpp"
 #include "Reader.hpp"
-#include "NiSingleInterpController.hpp"
+#include "../NiSingleInterpController.hpp"
 #include <string>
 
 struct NIFORGE_API NiPSForceActiveCtlr : NiSingleInterpController

@@ -1,7 +1,7 @@
 #pragma once
 #include "Core/NiHeader.hpp"
 #include "Reader.hpp"
-#include "NiTimeController.hpp"
+#include "../NiTimeController.hpp"
 
 struct NIFORGE_API NiPSResetOnLoopCtlr : NiTimeController
 {
