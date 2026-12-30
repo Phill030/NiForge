@@ -17,6 +17,7 @@
 #include "Blocks/Animation/NiMorphMeshModifier.hpp"
 #include "Blocks/Animation/NiPSBoundUpdater.hpp"
 #include "Blocks/Animation/NiPSBoxEmitter.hpp"
+#include "Blocks/Animation/NiPSCylinderEmitter.hpp"
 #include "Blocks/Animation/NiPSDragForce.hpp"
 #include "Blocks/Animation/NiPSEmitParticlesCtlr.hpp"
 #include "Blocks/Animation/NiPSEmitterRadiusCtlr.hpp"
@@ -213,6 +214,7 @@ static const std::unordered_map<std::string, std::function<std::shared_ptr<NiObj
             {"NiMorphMeshModifier", [](Reader& r, NiHeader& h) { return std::make_shared<NiMorphMeshModifier>(r, h); }},
             {"NiPSBoundUpdater", [](Reader& r, NiHeader& h) { return std::make_shared<NiPSBoundUpdater>(r, h); }},
             {"NiPSBoxEmitter", [](Reader& r, NiHeader& h) { return std::make_shared<NiPSBoxEmitter>(r, h); }},
+            {"NiPSCylinderEmitter", [](Reader& r, NiHeader& h) { return std::make_shared<NiPSCylinderEmitter>(r, h); }},
             {"NiPSDragForce", [](Reader& r, NiHeader& h) { return std::make_shared<NiPSDragForce>(r, h); }},
             {"NiPSEmitParticlesCtlr", [](Reader& r, NiHeader& h) { return std::make_shared<NiPSEmitParticlesCtlr>(r, h); }},
             {"NiPSEmitterRadiusCtlr", [](Reader& r, NiHeader& h) { return std::make_shared<NiPSEmitterRadiusCtlr>(r, h); }},

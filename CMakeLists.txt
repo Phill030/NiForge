@@ -65,6 +65,7 @@ set(HEADER_FILES
     "src/Blocks/Animation/NiMorphMeshModifier.hpp"
     "src/Blocks/Animation/NiPSBoundUpdater.hpp"
     "src/Blocks/Animation/NiPSBoxEmitter.hpp"
+    "src/Blocks/Animation/NiPSCylinderEmitter.hpp"
     "src/Blocks/Animation/NiPSDragForce.hpp"
     "src/Blocks/Animation/NiPSEmitParticlesCtlr.hpp"
     "src/Blocks/Animation/NiPSEmitterRadiusCtlr.hpp"
